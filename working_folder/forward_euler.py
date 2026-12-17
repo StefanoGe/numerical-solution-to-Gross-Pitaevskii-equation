@@ -6,7 +6,7 @@ from scipy import sparse
 
 hbar = 1
 M = 1
-omega = 1 / np.sqrt(2)
+omega = 1
 
 
 def gaussian(x, sigma):
@@ -17,12 +17,12 @@ def normalize(vector, dx=1):
     norm = np.linalg.norm(vector)
     if norm == 0:
         raise ValueError("cannot normalize a zero vector")
-    vector /= norm * dx
+    vector /= norm * np.sqrt(dx)
 
 
 def discretized_hamiltonian(dx, size, omega, domain: np.ndarray[Any]):
     off_diag: np.ndarray[Any] = np.ones(size - 1) * (hbar / 2 / M / dx / dx)
-    harmonic = (-M * omega * omega / hbar) * (domain**2)
+    harmonic = (-M * omega * omega / hbar / 2) * (domain**2)
     kinetic = -hbar / M / dx / dx
     diag = harmonic + kinetic
     return sparse.diags([off_diag, diag, off_diag], [-1, 0, 1])
@@ -34,7 +34,8 @@ def solver(
     for i in range(NT):
         starting_packet += dt * hamiltonian.dot(starting_packet)
         normalize(starting_packet, dx)
-        if (i / NT * 100).is_integer():
+        # print(i, NT, NT // 100, (i // (NT // 100)))
+        if (i % (NT // 100)) == 0:
             print(f"{i * 100 // NT:d}%")
 
 
@@ -49,9 +50,9 @@ def energy(packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix):
     return energy, np.max(difference)
 
 
-# this way it takes some minutes
+# this way it takes a minute
 N = 4000
-NT = 10000000
+NT = 1_000_000
 dx = 0.005
 dt = 0.000005
 
