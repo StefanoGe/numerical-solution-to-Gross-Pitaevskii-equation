@@ -1,5 +1,12 @@
+from typing import Any
+
 import numpy as np
 from matplotlib import pyplot as plt
+from scipy import sparse
+
+hbar = 1
+M = 1
+omega = 1 / np.sqrt(2)
 
 
 def gaussian(x, sigma):
@@ -13,19 +20,54 @@ def normalize(vector, dx=1):
     vector /= norm * dx
 
 
-N = 1000
-NT = 100
-dx = 0.1
+def discretized_hamiltonian(dx, size, omega, domain: np.ndarray[Any]):
+    off_diag: np.ndarray[Any] = np.ones(size - 1) * (hbar / 2 / M / dx / dx)
+    harmonic = (-M * omega * omega / hbar) * (domain**2)
+    kinetic = -hbar / M / dx / dx
+    diag = harmonic + kinetic
+    return sparse.diags([off_diag, diag, off_diag], [-1, 0, 1])
 
 
-domain = np.linspace(0, 0.1 * N, N, False)
-print(domain)
+def solver(
+    starting_packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix, NT, dt, dx
+):
+    for i in range(NT):
+        starting_packet += dt * hamiltonian.dot(starting_packet)
+        normalize(starting_packet, dx)
+        if (i / NT * 100).is_integer():
+            print(f"{i * 100 // NT:d}%")
+
+
+def energy(packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix):
+    product: np.ndarray[Any] = hamiltonian.dot(packet)
+    ratio: np.ndarray | Any = np.divide(
+        product, packet, out=np.zeros_like(packet), where=packet != 0
+    )
+    energy: float = np.mean(ratio[0:50])
+    print(energy)
+    difference: np.ndarray[Any] = np.abs(product - energy * packet)
+    return energy, np.max(difference)
+
+
+# this way it takes some minutes
+N = 4000
+NT = 10000000
+dx = 0.005
+dt = 0.000005
+
+
+domain: np.ndarray[tuple[int], np.dtype[np.float64]] = np.linspace(0, dx * N, N, False)
+# print(domain)
 
 SIGMA = 1
 starting_packet = gaussian(domain, SIGMA)
 normalize(starting_packet, dx)
 
-print(starting_packet)
+hamiltonian = discretized_hamiltonian(dx, N, omega, domain)
+
+solver(starting_packet, hamiltonian, NT, dt, dx)
+
+print(energy(starting_packet, hamiltonian))
 
 plt.plot(domain, starting_packet)
 plt.show()
