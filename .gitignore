@@ -4,3 +4,4 @@
 helloworld.py
 muruganandam_fortran
 *.egg-info/
+*__pycache__/
