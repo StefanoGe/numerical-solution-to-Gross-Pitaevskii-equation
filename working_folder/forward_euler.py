@@ -21,9 +21,9 @@ def normalize(vector, dx=1):
 
 
 def discretized_hamiltonian(dx, size, omega, domain: np.ndarray[Any]):
-    off_diag: np.ndarray[Any] = np.ones(size - 1) * (hbar / 2 / M / dx / dx)
-    harmonic = (-M * omega * omega / hbar / 2) * (domain**2)
-    kinetic = -hbar / M / dx / dx
+    off_diag: np.ndarray[Any] = np.ones(size - 1) * (-hbar / 2 / M / dx / dx)
+    harmonic = (M * omega * omega / hbar / 2) * (domain**2)
+    kinetic = hbar / M / dx / dx
     diag = harmonic + kinetic
     return sparse.diags([off_diag, diag, off_diag], [-1, 0, 1])
 
@@ -32,21 +32,17 @@ def solver(
     starting_packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix, NT, dt, dx
 ):
     for i in range(NT):
-        starting_packet += dt * hamiltonian.dot(starting_packet)
+        starting_packet -= dt * hamiltonian.dot(starting_packet)
         normalize(starting_packet, dx)
         # print(i, NT, NT // 100, (i // (NT // 100)))
         if (i % (NT // 100)) == 0:
             print(f"{i * 100 // NT:d}%")
 
 
-def energy(packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix):
-    product: np.ndarray[Any] = hamiltonian.dot(packet)
-    ratio: np.ndarray | Any = np.divide(
-        product, packet, out=np.zeros_like(packet), where=packet != 0
-    )
-    energy: float = np.mean(ratio[0:50])
-    print(energy)
-    difference: np.ndarray[Any] = np.abs(product - energy * packet)
+def energy(packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix, dx):
+    Hu: np.ndarray[Any] = hamiltonian.dot(packet)
+    energy: np.ndarray = np.vdot(Hu, packet)*dx
+    difference: np.ndarray[Any] = np.abs(Hu - energy * packet)*dx
     return energy, np.max(difference)
 
 
@@ -68,7 +64,7 @@ hamiltonian = discretized_hamiltonian(dx, N, omega, domain)
 
 solver(starting_packet, hamiltonian, NT, dt, dx)
 
-print(energy(starting_packet, hamiltonian))
+print(energy(starting_packet, hamiltonian, dx))
 
 plt.plot(domain, starting_packet)
 plt.show()

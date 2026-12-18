@@ -3,3 +3,4 @@
 .vscode
 helloworld.py
 muruganandam_fortran
+*.egg-info/
