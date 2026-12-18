@@ -8,8 +8,6 @@ from gp.hamiltonian import discretized_hamiltonian
 from gp.packets import gaussian, normalize
 from gp.solvers import forward_euler
 
-hbar = 1
-M = 1
 omega = 1
 
 
