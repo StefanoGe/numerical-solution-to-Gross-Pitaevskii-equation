@@ -1,41 +1,36 @@
-from typing import Any
+# from typing import Any
 
 import numpy as np
 from matplotlib import pyplot as plt
-from scipy import sparse
 
 from gp.hamiltonian import discretized_hamiltonian
+from gp.observables import *
+from gp.observables import energy, value_in_0
 from gp.packets import gaussian, normalize
 from gp.solvers import backward_euler
 
 omega = 1
 
 
-def energy(packet: np.ndarray[Any], hamiltonian: sparse.dia_matrix, dx):
-    Hu: np.ndarray[Any] = hamiltonian.dot(packet)
-    energy: np.ndarray = np.vdot(Hu, packet) * dx
-    difference: np.ndarray[Any] = np.abs(Hu - energy * packet) * dx
-    return energy, np.max(difference)
-
-
-N = 4_000_000
+NX = 400_000
 NT = 100
-dx = 0.0000025
+dx = 0.000025
 dt = 1
 
 
-domain: np.ndarray[tuple[int], np.dtype[np.float64]] = np.linspace(0, dx * N, N, False)
-# print(domain)
+domain = np.linspace(dx, dx * NX, NX, True)
 
 SIGMA = 1
 starting_packet = gaussian(domain, SIGMA)
 normalize(starting_packet, dx)
 
-hamiltonian = discretized_hamiltonian(dx, N, omega, domain)
+hamiltonian: sparse.dia_matrix = discretized_hamiltonian(dx, NX, omega)
 
-backward_euler(starting_packet, hamiltonian, NT, dt, dx, N)
+backward_euler(starting_packet, hamiltonian, NT, dt, dx, NX)
 
-print(energy(starting_packet, hamiltonian, dx))
+print(energy(starting_packet, hamiltonian))
+print(radius_rms(starting_packet, dx))
+print(value_in_0(starting_packet, dx) / np.sqrt(4 * np.pi))
 
 plt.plot(domain, starting_packet)
 plt.show()

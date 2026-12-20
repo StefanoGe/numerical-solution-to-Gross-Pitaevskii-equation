@@ -1,11 +1,10 @@
-from typing import Any
-
 import numpy as np
 from scipy import sparse
 
 
-def discretized_hamiltonian(dx, size, omega, domain: np.ndarray[Any]):
-    off_diag: np.ndarray[Any] = np.ones(size - 1) * (-1 / dx / dx / 2)
+def discretized_hamiltonian(dx: float, NX: int, omega: float) -> sparse.dia_matrix:
+    domain = np.linspace(dx, dx * NX, NX, True)
+    off_diag = np.ones(NX - 1) * (-1 / dx / dx / 2)
     harmonic = (omega * omega / 2) * (domain**2)
     kinetic = 1 / dx / dx
     diag = harmonic + kinetic
